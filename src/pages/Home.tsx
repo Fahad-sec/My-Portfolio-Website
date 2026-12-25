@@ -121,7 +121,12 @@ export default function Home() {
 
   const allTags = useMemo(() => {
     const set = new Set<string>();
-    projects.forEach((p) => p.tech_stack?.forEach((t) => set.add(t.trim())));
+    projects.forEach((p) =>
+      p.tech_stack?.forEach((t) => {
+        const clean = t.trim().replace(/^and\s+/i, '').replace(/\.$/, '');
+        if (clean) set.add(clean);
+      })
+    );
     return ['All', ...Array.from(set)];
   }, [projects]);
 
@@ -130,7 +135,10 @@ export default function Home() {
     return projects.filter((p) => {
       const matchesTag =
         activeTag === 'All' ||
-        p.tech_stack?.some((t) => t.trim() === activeTag);
+        p.tech_stack?.some(
+          (t) =>
+            t.trim().replace(/^and\s+/i, '').replace(/\.$/, '') === activeTag
+        );
       const matchesQuery =
         !q ||
         p.title.toLowerCase().includes(q) ||
@@ -195,10 +203,7 @@ export default function Home() {
 
       {/* Navbar */}
       <nav className="sticky top-0 z-40 backdrop-blur-md bg-[#FBF9F5]/80 border-b border-zinc-200/80">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <a href="#" className="text-lg font-bold tracking-tight text-zinc-900">
-            Fahad<span className="text-[#E05A47]"> </span>Akhtar
-          </a>
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-end">
           <div className="flex items-center gap-5 sm:gap-6 text-sm font-medium text-zinc-600">
             <a
               href="#showcase"
@@ -419,7 +424,7 @@ export default function Home() {
                   )}
                 </div>
 
-                <div className="p-8 sm:p-10 flex flex-col justify-center">
+                <div className="p-6 sm:p-10 flex flex-col justify-center">
                   <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                     {String(slideIndex + 1).padStart(2, '0')} /{' '}
                     {String(slides.length).padStart(2, '0')}
@@ -463,7 +468,7 @@ export default function Home() {
             </AnimatePresence>
 
             {slides.length > 1 && (
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 bg-white/85 backdrop-blur px-3 py-1.5 rounded-full border border-zinc-200">
+              <div className="flex justify-center gap-2 py-4 border-t border-zinc-100 bg-white">
                 {slides.map((s, idx) => (
                   <button
                     key={s.id}
@@ -482,7 +487,7 @@ export default function Home() {
 
       {/* All Projects Grid */}
       <section id="projects" className="max-w-6xl mx-auto px-6 pb-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-[#E05A47] font-semibold">
               Portfolio
@@ -507,15 +512,16 @@ export default function Home() {
           </div>
         </div>
 
+        {/* Single-row horizontal scrollable filter strip */}
         {allTags.length > 1 && (
-          <div className="flex flex-wrap gap-2 mb-10">
+          <div className="flex items-center gap-2 mb-8 overflow-x-auto pb-2 -mx-6 px-6 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {allTags.map((tag) => {
               const isActive = activeTag === tag;
               return (
                 <button
                   key={tag}
                   onClick={() => setActiveTag(tag)}
-                  className={`relative px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                  className={`relative isolate shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                     isActive
                       ? 'text-white'
                       : 'text-zinc-600 bg-white border border-zinc-200 hover:border-zinc-400'
@@ -605,7 +611,7 @@ export default function Home() {
                       {p.description}
                     </p>
 
-                    <div className="flex flex-wrap gap-1.5 pt-2 mt-auto">
+                    <div className="flex flex-wrap gap-1.5 pt-3 mt-auto">
                       {p.tech_stack?.slice(0, 3).map((t) => (
                         <span
                           key={t}
@@ -739,7 +745,7 @@ export default function Home() {
         </div>
       </footer>
 
-      {/* Project Detail Modal with Multi-Image Gallery */}
+      {/* Project Detail Modal with Full Uncropped Image Gallery */}
       <AnimatePresence>
         {selected && (
           <motion.div
@@ -747,7 +753,7 @@ export default function Home() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelected(null)}
-            className="fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-zinc-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 16 }}
@@ -755,18 +761,19 @@ export default function Home() {
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ type: 'spring', stiffness: 320, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl rounded-3xl bg-white overflow-hidden shadow-2xl border border-zinc-200"
+              className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white shadow-2xl border border-zinc-200"
             >
               {modalImages.length > 0 && (
-                <div className="relative h-60 sm:h-72 bg-zinc-100">
+                <div className="relative bg-zinc-950 flex items-center justify-center min-h-[240px]">
                   <img
                     src={modalImages[modalImageIndex]}
                     alt={`${selected.title} screenshot ${modalImageIndex + 1}`}
-                    className="w-full h-full object-cover"
+                    className="w-full max-h-[55vh] object-contain"
                   />
                   <button
                     onClick={() => setSelected(null)}
-                    className="absolute top-4 right-4 p-2 rounded-full bg-white/90 text-zinc-900 hover:bg-white shadow-sm cursor-pointer"
+                    aria-label="Close modal"
+                    className="absolute top-3 right-3 p-2 rounded-full bg-white/95 text-zinc-900 hover:bg-white shadow-md cursor-pointer"
                   >
                     <X size={18} />
                   </button>
@@ -782,7 +789,7 @@ export default function Home() {
                           )
                         }
                         aria-label="Previous screenshot"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/85 hover:bg-white text-zinc-900 shadow-sm cursor-pointer"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 hover:bg-white text-zinc-900 shadow-md cursor-pointer"
                       >
                         <ArrowLeft size={16} />
                       </button>
@@ -793,11 +800,11 @@ export default function Home() {
                           )
                         }
                         aria-label="Next screenshot"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/85 hover:bg-white text-zinc-900 shadow-sm cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 hover:bg-white text-zinc-900 shadow-md cursor-pointer"
                       >
                         <ArrowRight size={16} />
                       </button>
-                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 bg-black/40 backdrop-blur px-2.5 py-1 rounded-full">
+                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 bg-black/55 backdrop-blur px-2.5 py-1 rounded-full">
                         {modalImages.map((_, i) => (
                           <button
                             key={i}
